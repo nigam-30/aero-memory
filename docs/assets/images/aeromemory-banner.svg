@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090B10"/>
+      <stop offset="50%" stop-color="#0D111A"/>
+      <stop offset="100%" stop-color="#090B10"/>
+    </linearGradient>
+    <linearGradient id="wingGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#BAE6FD"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E2433" stroke-width="0.7" stroke-opacity="0.45"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="360" rx="18" fill="url(#bgGrad)"/>
+  <rect width="1200" height="360" rx="18" fill="url(#grid)"/>
+  <rect x="1" y="1" width="1198" height="358" rx="17" fill="none" stroke="#1E2433" stroke-width="2"/>
+
+  <!-- Subtle Top Accent Line -->
+  <rect x="48" y="34" width="64" height="3" rx="1.5" fill="#7DD3FC"/>
+  <text x="124" y="40" fill="#94A3B8" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="600" letter-spacing="2">OPEN SOURCE • ZERO TELEMETRY • v1.0.0</text>
+
+  <!-- AeroChip Logo Squircle (Concept 1 Vector) -->
+  <g transform="translate(88, 92)">
+    <rect x="0" y="0" width="176" height="176" rx="38" fill="#0A0A0C" stroke="#334155" stroke-width="3"/>
+    <!-- Microchip Pins -->
+    <g fill="#F8FAFC">
+      <!-- Top Pins -->
+      <rect x="64" y="24" width="9" height="16" rx="4.5"/>
+      <rect x="84" y="24" width="9" height="16" rx="4.5"/>
+      <rect x="104" y="24" width="9" height="16" rx="4.5"/>
+      <!-- Bottom Pins -->
+      <rect x="64" y="136" width="9" height="16" rx="4.5"/>
+      <rect x="84" y="136" width="9" height="16" rx="4.5"/>
+      <rect x="104" y="136" width="9" height="16" rx="4.5"/>
+      <!-- Left Pins -->
+      <rect x="24" y="64" width="16" height="9" rx="4.5"/>
+      <rect x="24" y="84" width="16" height="9" rx="4.5"/>
+      <rect x="24" y="104" width="16" height="9" rx="4.5"/>
+      <!-- Right Pins -->
+      <rect x="136" y="64" width="16" height="9" rx="4.5"/>
+      <rect x="136" y="84" width="16" height="9" rx="4.5"/>
+      <rect x="136" y="104" width="16" height="9" rx="4.5"/>
+    </g>
+    <!-- Microchip Frame -->
+    <rect x="46" y="46" width="84" height="84" rx="16" fill="none" stroke="#F8FAFC" stroke-width="11"/>
+    <!-- Aerodynamic Ice-Blue Feather Sweep -->
+    <path d="M 48 134 C 58 92, 92 58, 140 34 C 132 68, 112 94, 86 106 C 102 100, 118 90, 128 76 C 118 106, 94 124, 58 132 Z" fill="url(#wingGrad)"/>
+  </g>
+
+  <!-- Title & Tagline -->
+  <text x="304" y="160" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="64" font-weight="800" letter-spacing="-1.5">AeroMemory</text>
+  <text x="306" y="200" fill="#94A3B8" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="21" font-weight="500">Lightweight Memory Optimizer for Windows &amp; Android</text>
+
+  <!-- Platform Feature Pills -->
+  <g transform="translate(306, 228)" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="600">
+    <rect x="0" y="0" width="212" height="36" rx="8" fill="#131620" stroke="#1E2433" stroke-width="1.5"/>
+    <circle cx="18" cy="18" r="5" fill="#3B82F6"/>
+    <text x="32" y="23" fill="#F1F5F9">Windows • Rust NT Core</text>
+
+    <rect x="226" y="0" width="224" height="36" rx="8" fill="#131620" stroke="#1E2433" stroke-width="1.5"/>
+    <circle cx="244" cy="18" r="5" fill="#10B981"/>
+    <text x="258" y="23" fill="#F1F5F9">Android • Kotlin (No Root)</text>
+
+    <rect x="464" y="0" width="166" height="36" rx="8" fill="#131620" stroke="#1E2433" stroke-width="1.5"/>
+    <circle cx="482" cy="18" r="5" fill="#7DD3FC"/>
+    <text x="496" y="23" fill="#F1F5F9">Auto-Pilot &amp; Tray</text>
+  </g>
+
+  <!-- Right Side Minimal Telemetry Card Accent -->
+  <g transform="translate(972, 92)">
+    <rect x="0" y="0" width="176" height="176" rx="18" fill="#131620" stroke="#1E2433" stroke-width="1.5"/>
+    <circle cx="88" cy="76" r="42" fill="none" stroke="#1E2433" stroke-width="9"/>
+    <circle cx="88" cy="76" r="42" fill="none" stroke="#3B82F6" stroke-width="9" stroke-dasharray="264" stroke-dashoffset="198" stroke-linecap="round" transform="rotate(-90 88 76)"/>
+    <text x="88" y="82" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="22" font-weight="700">17%</text>
+    <text x="88" y="140" text-anchor="middle" fill="#64748B" font-family="system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="1">SYSTEM OPTIMAL</text>
+    <text x="88" y="158" text-anchor="middle" fill="#7DD3FC" font-family="monospace" font-size="12" font-weight="600">GPL-3.0</text>
+  </g>
+</svg>

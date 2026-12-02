@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroMemory - Rust Memory Optimizer</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="dock-shell">
+    <!-- Top Command Bar (PowerToys Dock Header) -->
+    <header class="command-bar">
+      <div class="command-left">
+        <div class="mini-gauge-wrap">
+          <svg class="mini-gauge" viewBox="0 0 48 48">
+            <circle class="mini-gauge-bg" cx="24" cy="24" r="20" />
+            <circle id="gaugeFill" class="mini-gauge-fill" cx="24" cy="24" r="20" />
+          </svg>
+          <span id="gaugePercent" class="mini-gauge-text">--%</span>
+        </div>
+
+        <div class="brand-meta">
+          <div class="brand-row">
+            <h1>AeroMemory</h1>
+            <span class="version-tag">RUST CORE</span>
+            <div id="adminBadge" class="status-pill checking">
+              <span class="pill-dot"></span>
+              <span class="pill-text">Checking...</span>
+            </div>
+          </div>
+          <div id="gaugeSubtext" class="command-subtext">Loading memory telemetry...</div>
+        </div>
+      </div>
+
+      <div class="command-actions">
+        <span id="hotkeyChip" class="hotkey-chip" title="Global optimization shortcut">Ctrl + Shift + M</span>
+        <button id="cleanBtn" class="btn-clean">
+          <span class="btn-icon">⚡</span>
+          <span class="btn-title">Optimize Now</span>
+          <span class="btn-spinner hidden"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Admin Warning Strip (shown only when not admin) -->
+    <div id="adminNotice" class="admin-notice hidden">
+      <div class="notice-left">
+        <span>⚠️</span>
+        <span><strong>Limited Privileges:</strong> Standby list and system-wide working sets require Administrator rights.</span>
+      </div>
+      <button id="elevateBtn" class="btn-elevate">Elevate ↗</button>
+    </div>
+
+    <!-- Feedback Strip -->
+    <div id="feedbackBanner" class="feedback-banner hidden">
+      <span id="feedbackIcon">✨</span>
+      <span id="feedbackText">Ready</span>
+    </div>
+
+    <!-- Segmented Pill Navigation -->
+    <nav class="dock-tabs" role="tablist">
+      <button class="dock-tab active" data-tab="targets" type="button">Targets &amp; Stats</button>
+      <button class="dock-tab" data-tab="autopilot" type="button">Auto-Pilot</button>
+      <button class="dock-tab" data-tab="processes" type="button" id="procTabBtn">Processes</button>
+      <button class="dock-tab" data-tab="system" type="button">Tray &amp; Startup</button>
+    </nav>
+
+    <!-- Tab Panels -->
+    <main class="dock-content">
+      <!-- PANEL 1: Targets & Stats -->
+      <section id="panel-targets" class="tab-panel active">
+        <div class="stats-grid-4">
+          <div class="stat-card">
+            <div class="stat-title">Available RAM</div>
+            <div id="statAvail" class="stat-value">-- GB</div>
+            <div class="stat-bar"><div id="barAvail" class="stat-bar-fill"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">In-Use Physical</div>
+            <div id="statUsed" class="stat-value">-- GB</div>
+            <div class="stat-bar"><div id="barUsed" class="stat-bar-fill highlight"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Pagefile Committed</div>
+            <div id="statPagefile" class="stat-value">-- GB</div>
+            <div class="stat-bar"><div id="barPagefile" class="stat-bar-fill"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">Total Memory</div>
+            <div id="statTotal" class="stat-value">-- GB</div>
+            <div class="stat-bar"><div class="stat-bar-fill full"></div></div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2 class="section-title">Optimization Targets</h2>
+          <div class="options-grid-2">
+            <label class="toggle-card">
+              <input type="checkbox" id="optStandby" checked />
+              <div class="toggle-info">
+                <span class="toggle-name">Standby List</span>
+                <span class="toggle-desc">Purges cached file standby pages</span>
+              </div>
+              <span class="toggle-switch"></span>
+            </label>
+
+            <label class="toggle-card">
+              <input type="checkbox" id="optWorkingSet" checked />
+              <div class="toggle-info">
+                <span class="toggle-name">Working Sets</span>
+                <span class="toggle-desc">Trims inactive process working sets</span>
+              </div>
+              <span class="toggle-switch"></span>
+            </label>
+
+            <label class="toggle-card">
+              <input type="checkbox" id="optModified" checked />
+              <div class="toggle-info">
+                <span class="toggle-name">Modified Pages</span>
+                <span class="toggle-desc">Flushes dirty pages to disk</span>
+              </div>
+              <span class="toggle-switch"></span>
+            </label>
+
+            <label class="toggle-card">
+              <input type="checkbox" id="optFileCache" checked />
+              <div class="toggle-info">
+                <span class="toggle-name">System File Cache</span>
+                <span class="toggle-desc">Truncates filesystem working set</span>
+              </div>
+              <span class="toggle-switch"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: Auto-Pilot -->
+      <section id="panel-autopilot" class="tab-panel">
+        <div class="auto-grid-2">
+          <div class="auto-opt-card">
+            <label class="toggle-card bare-toggle">
+              <input type="checkbox" id="optAutoInterval" />
+              <div class="toggle-info">
+                <span class="toggle-name">Periodic Clean</span>
+                <span class="toggle-desc" id="intervalLabel">Every 1 hr</span>
+              </div>
+              <span class="toggle-switch"></span>
+            </label>
+            <input type="range" id="autoIntervalSlider" class="range-slider" min="5" max="240" step="5" value="60" />
+            <div class="slider-hints"><span>5 min</span><span>2 hr</span><span>4 hr</span></div>
+          </div>
+
+          <div class="auto-opt-card">
+            <label class="toggle-card bare-toggle">
+              <input type="checkbox" id="optAutoThreshold" />
+              <div class="toggle-info">
+                <span class="toggle-name">Low Free RAM Trigger</span>
+                <span class="toggle-desc" id="thresholdLabel">When free RAM &lt; 15%</span>
+              </div>
+              <span class="toggle-switch"></span>
+            </label>
+            <input type="range" id="autoThresholdSlider" class="range-slider" min="5" max="40" step="1" value="15" />
+            <div class="slider-hints"><span>5%</span><span>20%</span><span>40%</span></div>
+          </div>
+        </div>
+        <p class="panel-hint">Auto-Pilot runs natively in the Rust background service — it stays active even when AeroMemory is minimized to the system tray.</p>
+      </section>
+
+      <!-- PANEL 3: Processes & Exclusions -->
+      <section id="panel-processes" class="tab-panel">
+        <div class="proc-split">
+          <div class="proc-col">
+            <div class="section-header">
+              <h2 class="section-title">Top Memory Consumers</h2>
+              <button id="refreshProcBtn" class="btn-refresh" title="Refresh processes">↻</button>
+            </div>
+            <div id="processList" class="process-list">
+              <div class="process-loading">Scanning running processes...</div>
+            </div>
+          </div>
+
+          <div class="proc-col">
+            <h2 class="section-title">Excluded Processes</h2>
+            <div class="exclusion-card">
+              <div class="exclusion-input-row">
+                <input type="text" id="excludeInput" class="exclude-input" placeholder="e.g. valorant.exe, premiere.exe" />
+                <button id="addExcludeBtn" class="btn-add-exclude" type="button">Add</button>
+              </div>
+              <div id="excludeList" class="exclude-chips"></div>
+            </div>
+            <p class="panel-hint">Excluded apps are skipped during working-set trimming so active games or editors never stutter.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 4: Tray & Startup -->
+      <section id="panel-system" class="tab-panel">
+        <div class="system-grid">
+          <label class="toggle-card">
+            <input type="checkbox" id="optMinimizeTray" checked />
+            <div class="toggle-info">
+              <span class="toggle-name">Minimize to Tray</span>
+              <span class="toggle-desc">Close button (X) hides to notification area; middle-click tray icon to quick-clean</span>
+            </div>
+            <span class="toggle-switch"></span>
+          </label>
+
+          <label class="toggle-card">
+            <input type="checkbox" id="optStartup" />
+            <div class="toggle-info">
+              <span class="toggle-name">Start with Windows</span>
+              <span class="toggle-desc">Launch AeroMemory automatically when you sign in</span>
+            </div>
+            <span class="toggle-switch"></span>
+          </label>
+
+          <label class="toggle-card">
+            <input type="checkbox" id="optHotkey" checked />
+            <div class="toggle-info">
+              <span class="toggle-name">Global Hotkey (Ctrl + Shift + M)</span>
+              <span class="toggle-desc">Trigger instant memory optimization from anywhere, even inside full-screen games</span>
+            </div>
+            <span class="toggle-switch"></span>
+          </label>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>AeroMemory • Native Rust NT Kernel Engine</span>
+    </footer>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>

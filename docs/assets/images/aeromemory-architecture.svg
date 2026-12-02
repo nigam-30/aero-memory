@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
+  <defs>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3B82F6"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1200" height="680" rx="16" fill="#0C0E14" stroke="#1E2433" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="40" y="46" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800">AeroMemory v1.0.0 — Dual-Platform Independent Architecture</text>
+  <text x="40" y="70" fill="#94A3B8" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14">Independent Windows (Rust + Tauri v2) and Android (Kotlin + WebView, No Root) engines sharing a unified UI language</text>
+  <line x1="40" y1="88" x2="1160" y2="88" stroke="#1E2433" stroke-width="1.5"/>
+
+  <!-- ==================== LEFT: WINDOWS ARCHITECTURE ==================== -->
+  <rect x="40" y="108" width="540" height="532" rx="14" fill="#10131C" stroke="#1E293B" stroke-width="1.5"/>
+  <rect x="40" y="108" width="540" height="44" rx="14" fill="#131826"/>
+  <circle cx="66" cy="130" r="6" fill="#3B82F6"/>
+  <text x="82" y="135" fill="#F1F5F9" font-family="system-ui, sans-serif" font-size="15" font-weight="700">WINDOWS DESKTOP (rust-memory-cleaner/)</text>
+  <text x="468" y="135" fill="#7DD3FC" font-family="monospace" font-size="12" font-weight="700">x64 .EXE</text>
+
+  <!-- Win Layer 1: UI -->
+  <rect x="64" y="172" width="492" height="82" rx="10" fill="#131620" stroke="#263047" stroke-width="1.5"/>
+  <text x="82" y="196" fill="#7DD3FC" font-family="monospace" font-size="12" font-weight="700">LAYER 1 • POWERTOYS DOCK UI (WebView2)</text>
+  <text x="82" y="218" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="13">• Command Bar (Mini Gauge, Admin Pill, Optimize Now)</text>
+  <text x="82" y="238" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">• 4 Tabs + Visibility-Aware Polling (pauses when hidden in tray)</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="310" y1="254" x2="310" y2="282" stroke="#3B82F6" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <text x="322" y="273" fill="#64748B" font-family="monospace" font-size="11">Tauri v2 IPC + memory-cleaned event</text>
+
+  <!-- Win Layer 2: Rust Orchestrator -->
+  <rect x="64" y="286" width="492" height="106" rx="10" fill="#131620" stroke="#263047" stroke-width="1.5"/>
+  <text x="82" y="310" fill="#7DD3FC" font-family="monospace" font-size="12" font-weight="700">LAYER 2 • RUST CORE ORCHESTRATOR (lib.rs)</text>
+  <text x="82" y="332" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="13">• System Tray (Minimize on X, Middle-Click Clean, Menu)</text>
+  <text x="82" y="352" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="13">• Single-Instance Guard (tauri-plugin-single-instance)</text>
+  <text x="82" y="372" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">• 10s Auto-Pilot Thread + Windows Toast Notifications</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="200" y1="392" x2="200" y2="420" stroke="#3B82F6" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <line x1="420" y1="392" x2="420" y2="420" stroke="#3B82F6" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+  <!-- Win Layer 3: Kernel + System -->
+  <rect x="64" y="424" width="240" height="132" rx="10" fill="#131620" stroke="#3B82F6" stroke-opacity="0.5" stroke-width="1.5"/>
+  <text x="80" y="448" fill="#60A5FA" font-family="monospace" font-size="12" font-weight="700">NT KERNEL ENGINE</text>
+  <text x="80" y="470" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Standby List Purge</text>
+  <text x="80" y="490" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Working Sets + Exclusions</text>
+  <text x="80" y="510" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Modified List &amp; File Cache</text>
+  <text x="80" y="530" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">• trim_self_tree() WebView2</text>
+
+  <rect x="316" y="424" width="240" height="132" rx="10" fill="#131620" stroke="#263047" stroke-width="1.5"/>
+  <text x="332" y="448" fill="#60A5FA" font-family="monospace" font-size="12" font-weight="700">SYSTEM INTEGRATIONS</text>
+  <text x="332" y="470" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Win32 RegisterHotKey</text>
+  <text x="332" y="490" fill="#94A3B8" font-family="monospace" font-size="11">  (Ctrl + Shift + M)</text>
+  <text x="332" y="510" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• HKCU\...\Run Startup</text>
+  <text x="332" y="530" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">• %APPDATA%\settings.json</text>
+
+  <!-- Win Footer -->
+  <rect x="64" y="572" width="492" height="48" rx="8" fill="#0C0E14" stroke="#1E2433"/>
+  <text x="82" y="601" fill="#94A3B8" font-family="monospace" font-size="12">Output: AeroMemory_1.0.0_x64-setup.exe (NSIS + EULA &amp; Privacy)</text>
+
+  <!-- ==================== RIGHT: ANDROID ARCHITECTURE ==================== -->
+  <rect x="620" y="108" width="540" height="532" rx="14" fill="#10131C" stroke="#1E293B" stroke-width="1.5"/>
+  <rect x="620" y="108" width="540" height="44" rx="14" fill="#131E1C"/>
+  <circle cx="646" cy="130" r="6" fill="#10B981"/>
+  <text x="662" y="135" fill="#F1F5F9" font-family="system-ui, sans-serif" font-size="15" font-weight="700">ANDROID MOBILE (aeromemory-android/)</text>
+  <text x="1044" y="135" fill="#6EE7B7" font-family="monospace" font-size="12" font-weight="700">NO ROOT</text>
+
+  <!-- Android Layer 1: UI -->
+  <rect x="644" y="172" width="492" height="82" rx="10" fill="#131620" stroke="#263047" stroke-width="1.5"/>
+  <text x="662" y="196" fill="#6EE7B7" font-family="monospace" font-size="12" font-weight="700">LAYER 1 • VERTICAL MOBILE UI (WebViewAssetLoader)</text>
+  <text x="662" y="218" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="13">• Radial Gauge, Purge &amp; Optimize, 4-Card Stats, Auto-Pilot</text>
+  <text x="662" y="238" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">• First-Launch EULA/Privacy Modal + 1-Tap ⚙️ App Info</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="890" y1="254" x2="890" y2="282" stroke="#10B981" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <text x="902" y="273" fill="#64748B" font-family="monospace" font-size="11">@JavascriptInterface (AeroBridge)</text>
+
+  <!-- Android Layer 2: Kotlin Controller -->
+  <rect x="644" y="286" width="492" height="106" rx="10" fill="#131620" stroke="#263047" stroke-width="1.5"/>
+  <text x="662" y="310" fill="#6EE7B7" font-family="monospace" font-size="12" font-weight="700">LAYER 2 • KOTLIN ACTIVITY &amp; STORE (MainActivity.kt)</text>
+  <text x="662" y="332" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="13">• SettingsStore (SharedPreferences: intervals, exclusions, EULA)</text>
+  <text x="662" y="352" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="13">• Runtime Permission Handling (POST_NOTIFICATIONS)</text>
+  <text x="662" y="372" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">• Play Protect Compliant (Zero Accessibility / Root APIs)</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="780" y1="392" x2="780" y2="420" stroke="#10B981" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <line x1="1000" y1="392" x2="1000" y2="420" stroke="#10B981" stroke-width="2" marker-end="url(#arrowGreen)"/>
+
+  <!-- Android Layer 3: Engine + WorkManager -->
+  <rect x="644" y="424" width="240" height="132" rx="10" fill="#131620" stroke="#10B981" stroke-opacity="0.5" stroke-width="1.5"/>
+  <text x="660" y="448" fill="#34D399" font-family="monospace" font-size="12" font-weight="700">MEMORY ENGINE (KOTLIN)</text>
+  <text x="660" y="470" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• /proc/meminfo + MemoryInfo</text>
+  <text x="660" y="490" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• killBackgroundProcesses()</text>
+  <text x="660" y="510" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• UsageStatsManager List</text>
+  <text x="660" y="530" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">• Excluded Apps Protection</text>
+
+  <rect x="896" y="424" width="240" height="132" rx="10" fill="#131620" stroke="#263047" stroke-width="1.5"/>
+  <text x="912" y="448" fill="#34D399" font-family="monospace" font-size="12" font-weight="700">BACKGROUND &amp; ALERTS</text>
+  <text x="912" y="470" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• WorkManager Auto-Pilot</text>
+  <text x="912" y="490" fill="#94A3B8" font-family="monospace" font-size="11">  (15m–4h, ~0 MB idle)</text>
+  <text x="912" y="510" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• NotificationHelper</text>
+  <text x="912" y="530" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">• Reclaimed RAM Push</text>
+
+  <!-- Android Footer -->
+  <rect x="644" y="572" width="492" height="48" rx="8" fill="#0C0E14" stroke="#1E2433"/>
+  <text x="662" y="601" fill="#94A3B8" font-family="monospace" font-size="12">Output: AeroMemory-v1.0.0-android.apk (1.24 MiB R8 Signed)</text>
+</svg>

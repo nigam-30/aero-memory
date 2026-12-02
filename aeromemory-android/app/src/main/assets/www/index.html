@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AeroMemory - Android Optimizer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>AeroMemory</h1>
+          <span class="version-tag">ANDROID • NO ROOT</span>
+        </div>
+      </div>
+
+      <div class="status-pill ok">
+        <span class="pill-dot"></span>
+        <span class="pill-text">SAFE MODE</span>
+      </div>
+    </header>
+
+    <!-- Usage Access Banner (optional for recent app list) -->
+    <div id="usageNotice" class="usage-notice hidden">
+      <div class="notice-body">
+        <strong>Usage Access Optional</strong>
+        <p>Grant Usage Access to rank recently active background apps.</p>
+      </div>
+      <button id="grantUsageBtn" class="btn-grant" type="button">Grant ↗</button>
+    </div>
+
+    <!-- Main Hero: Radial Gauge -->
+    <section class="hero-section">
+      <div class="radial-gauge-container">
+        <svg class="radial-gauge" viewBox="0 0 200 200">
+          <circle class="gauge-bg" cx="100" cy="100" r="82" />
+          <circle id="gaugeFill" class="gauge-fill" cx="100" cy="100" r="82" />
+        </svg>
+
+        <div class="gauge-content">
+          <div id="gaugePercent" class="gauge-percent">--%</div>
+          <div class="gauge-label">RAM IN USE</div>
+          <div id="gaugeSubtext" class="gauge-subtext">Loading metrics...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Action Button -->
+    <div class="action-container">
+      <button id="cleanBtn" class="btn-clean" type="button">
+        <span class="btn-icon">⚡</span>
+        <span class="btn-title">PURGE &amp; OPTIMIZE</span>
+        <span class="btn-spinner hidden"></span>
+      </button>
+
+      <div id="feedbackBanner" class="feedback-banner hidden">
+        <span id="feedbackIcon">✨</span>
+        <span id="feedbackText">Ready</span>
+      </div>
+    </div>
+
+    <!-- Stats Cards Grid -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-title">Available RAM</div>
+        <div id="statAvail" class="stat-value">-- GB</div>
+        <div class="stat-bar"><div id="barAvail" class="stat-bar-fill"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">In-Use Physical</div>
+        <div id="statUsed" class="stat-value">-- GB</div>
+        <div class="stat-bar"><div id="barUsed" class="stat-bar-fill highlight"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Cached / Buffers</div>
+        <div id="statCached" class="stat-value">-- GB</div>
+        <div class="stat-bar"><div id="barCached" class="stat-bar-fill"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Total Memory</div>
+        <div id="statTotal" class="stat-value">-- GB</div>
+        <div class="stat-bar"><div class="stat-bar-fill full"></div></div>
+      </div>
+    </section>
+
+    <!-- Optimization Targets -->
+    <section class="options-section">
+      <h2 class="section-title">Optimization Targets</h2>
+      <div class="options-grid">
+        <label class="toggle-card">
+          <input type="checkbox" id="optBgApps" checked />
+          <div class="toggle-info">
+            <span class="toggle-name">Background Apps</span>
+            <span class="toggle-desc">Trim idle background processes</span>
+          </div>
+          <span class="toggle-switch"></span>
+        </label>
+
+        <label class="toggle-card">
+          <input type="checkbox" id="optRuntimeHeap" checked />
+          <div class="toggle-info">
+            <span class="toggle-name">Runtime Heap</span>
+            <span class="toggle-desc">Compact app &amp; WebView memory</span>
+          </div>
+          <span class="toggle-switch"></span>
+        </label>
+
+        <label class="toggle-card full-span">
+          <input type="checkbox" id="optNotify" checked />
+          <div class="toggle-info">
+            <span class="toggle-name">Push Notifications</span>
+            <span class="toggle-desc">Show reclaimed RAM after optimization</span>
+          </div>
+          <span class="toggle-switch"></span>
+        </label>
+      </div>
+
+      <!-- Auto-Pilot -->
+      <h2 class="section-title" style="margin-top: 6px;">Auto-Pilot (WorkManager)</h2>
+      <div class="auto-opt-group">
+        <div class="auto-opt-card">
+          <label class="toggle-card bare-toggle">
+            <input type="checkbox" id="optAutoInterval" />
+            <div class="toggle-info">
+              <span class="toggle-name">Periodic Clean</span>
+              <span class="toggle-desc" id="intervalLabel">Every 1 hr</span>
+            </div>
+            <span class="toggle-switch"></span>
+          </label>
+          <input type="range" id="autoIntervalSlider" class="range-slider" min="15" max="240" step="15" value="60" />
+        </div>
+
+        <div class="auto-opt-card">
+          <label class="toggle-card bare-toggle">
+            <input type="checkbox" id="optAutoThreshold" />
+            <div class="toggle-info">
+              <span class="toggle-name">Low Free RAM Trigger</span>
+              <span class="toggle-desc" id="thresholdLabel">When free RAM &lt; 15%</span>
+            </div>
+            <span class="toggle-switch"></span>
+          </label>
+          <input type="range" id="autoThresholdSlider" class="range-slider" min="5" max="40" step="1" value="15" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Top Apps & Exclusions -->
+    <section class="processes-section">
+      <div class="section-header">
+        <h2 class="section-title">Active &amp; Background Apps</h2>
+        <button id="refreshAppsBtn" class="btn-refresh" type="button" title="Refresh apps">↻</button>
+      </div>
+      <div id="appList" class="process-list">
+        <div class="process-loading">Scanning apps...</div>
+      </div>
+
+      <h2 class="section-title" style="margin-top: 6px;">Excluded Apps</h2>
+      <div id="excludeList" class="exclude-chips"></div>
+    </section>
+
+    <footer class="app-footer">
+      <span>AeroMemory • Native Android Non-Root Engine</span>
+      <button id="openPolicyBtn" class="footer-link" type="button">User Agreement &amp; Privacy Policy</button>
+    </footer>
+  </div>
+
+  <!-- User Agreement & Privacy Policy Modal -->
+  <div id="policyModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>User Agreement &amp; Privacy Policy</h2>
+      </div>
+      <div class="modal-body">
+        <h3>1. User Agreement (GPL-3.0)</h3>
+        <p>AeroMemory is free, open-source software licensed under the GNU General Public License v3.0. It is provided "AS IS" without warranty of any kind.</p>
+        <p>On non-rooted Android, AeroMemory uses standard Android APIs (<code>killBackgroundProcesses</code>, optional <code>UsageStatsManager</code>, and <code>WorkManager</code>) to trim idle background apps while respecting your Excluded Apps list.</p>
+        <h3>2. Privacy Policy (100% Offline)</h3>
+        <p><strong>Zero Data Collection:</strong> AeroMemory does NOT collect, log, transmit, or sell personal data, analytics, IP addresses, or lists of your installed apps.</p>
+        <p><strong>No Network Requests:</strong> AeroMemory operates 100% offline on your device.</p>
+        <p><strong>Local Storage Only:</strong> Your settings and excluded packages are stored strictly locally in Android SharedPreferences.</p>
+      </div>
+      <div class="modal-footer">
+        <button id="acceptPolicyBtn" class="btn-clean" type="button">I Agree &amp; Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>

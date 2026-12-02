@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroMemory - Rust Memory Optimizer</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>AeroMemory</h1>
+          <span class="version-tag">RUST CORE v1.0</span>
+        </div>
+      </div>
+
+      <div class="admin-badge-container">
+        <div id="adminBadge" class="status-pill checking">
+          <span class="pill-dot"></span>
+          <span class="pill-text">Checking...</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Admin Warning Banner (shown only when not admin) -->
+    <div id="adminNotice" class="admin-notice hidden">
+      <div class="notice-icon">⚠️</div>
+      <div class="notice-body">
+        <strong>Limited Privileges</strong>
+        <p>Standby list and system-wide working sets require Administrator rights.</p>
+      </div>
+      <button id="elevateBtn" class="btn-elevate">Elevate ↗</button>
+    </div>
+
+    <!-- Main Hero: Radial Gauge -->
+    <section class="hero-section">
+      <div class="radial-gauge-container">
+        <svg class="radial-gauge" viewBox="0 0 200 200">
+          <circle class="gauge-bg" cx="100" cy="100" r="82" />
+          <circle id="gaugeFill" class="gauge-fill" cx="100" cy="100" r="82" />
+        </svg>
+
+        <div class="gauge-content">
+          <div id="gaugePercent" class="gauge-percent">--%</div>
+          <div class="gauge-label">RAM IN USE</div>
+          <div id="gaugeSubtext" class="gauge-subtext">Loading metrics...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Action Button -->
+    <div class="action-container">
+      <button id="cleanBtn" class="btn-clean">
+        <span class="btn-icon">⚡</span>
+        <span class="btn-title">PURGE & OPTIMIZE</span>
+        <span class="btn-spinner hidden"></span>
+      </button>
+
+      <div id="feedbackBanner" class="feedback-banner hidden">
+        <span id="feedbackIcon">✨</span>
+        <span id="feedbackText">Ready</span>
+      </div>
+    </div>
+
+    <!-- Stats Cards Grid -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-title">Available RAM</div>
+        <div id="statAvail" class="stat-value">-- GB</div>
+        <div class="stat-bar"><div id="barAvail" class="stat-bar-fill"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">In-Use Physical</div>
+        <div id="statUsed" class="stat-value">-- GB</div>
+        <div class="stat-bar"><div id="barUsed" class="stat-bar-fill highlight"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Pagefile Committed</div>
+        <div id="statPagefile" class="stat-value">-- GB</div>
+        <div class="stat-bar"><div id="barPagefile" class="stat-bar-fill"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Total Memory</div>
+        <div id="statTotal" class="stat-value">-- GB</div>
+        <div class="stat-bar"><div class="stat-bar-fill full"></div></div>
+      </div>
+    </section>
+
+    <!-- Optimization Targets & Options -->
+    <section class="options-section">
+      <h2 class="section-title">Optimization Areas</h2>
+      <div class="options-grid">
+        <label class="toggle-card">
+          <input type="checkbox" id="optStandby" checked />
+          <div class="toggle-info">
+            <span class="toggle-name">Standby List</span>
+            <span class="toggle-desc">Purges cached file standby pages</span>
+          </div>
+          <span class="toggle-switch"></span>
+        </label>
+
+        <label class="toggle-card">
+          <input type="checkbox" id="optWorkingSet" checked />
+          <div class="toggle-info">
+            <span class="toggle-name">Working Sets</span>
+            <span class="toggle-desc">Trims inactive process working sets</span>
+          </div>
+          <span class="toggle-switch"></span>
+        </label>
+
+        <label class="toggle-card">
+          <input type="checkbox" id="optModified" checked />
+          <div class="toggle-info">
+            <span class="toggle-name">Modified Pages</span>
+            <span class="toggle-desc">Flushes dirty pages to disk</span>
+          </div>
+          <span class="toggle-switch"></span>
+        </label>
+
+        <label class="toggle-card">
+          <input type="checkbox" id="optFileCache" checked />
+          <div class="toggle-info">
+            <span class="toggle-name">System File Cache</span>
+            <span class="toggle-desc">Truncates filesystem working set</span>
+          </div>
+          <span class="toggle-switch"></span>
+        </label>
+      </div>
+
+      <!-- Auto-Optimization Section -->
+      <h2 class="section-title" style="margin-top: 6px;">Auto-Optimization</h2>
+      <div class="auto-opt-group">
+        <div class="auto-opt-card">
+          <label class="toggle-card bare-toggle">
+            <input type="checkbox" id="optAutoInterval" />
+            <div class="toggle-info">
+              <span class="toggle-name">Periodic Clean</span>
+              <span class="toggle-desc" id="intervalLabel">Every 1 hr</span>
+            </div>
+            <span class="toggle-switch"></span>
+          </label>
+          <input type="range" id="autoIntervalSlider" class="range-slider" min="5" max="240" step="5" value="60" />
+        </div>
+
+        <div class="auto-opt-card">
+          <label class="toggle-card bare-toggle">
+            <input type="checkbox" id="optAutoThreshold" />
+            <div class="toggle-info">
+              <span class="toggle-name">Low Free RAM Trigger</span>
+              <span class="toggle-desc" id="thresholdLabel">When free RAM &lt; 15%</span>
+            </div>
+            <span class="toggle-switch"></span>
+          </label>
+          <input type="range" id="autoThresholdSlider" class="range-slider" min="5" max="40" step="1" value="15" />
+        </div>
+      </div>
+
+      <!-- System & Tray -->
+      <h2 class="section-title" style="margin-top: 6px;">System &amp; Tray</h2>
+      <div class="options-grid">
+        <label class="toggle-card">
+          <input type="checkbox" id="optMinimizeTray" checked />
+          <div class="toggle-info">
+            <span class="toggle-name">Minimize to Tray</span>
+            <span class="toggle-desc">Hide to tray on close (X)</span>
+          </div>
+          <span class="toggle-switch"></span>
+        </label>
+
+        <label class="toggle-card">
+          <input type="checkbox" id="optStartup" />
+          <div class="toggle-info">
+            <span class="toggle-name">Start with Windows</span>
+            <span class="toggle-desc">Run automatically on login</span>
+          </div>
+          <span class="toggle-switch"></span>
+        </label>
+
+        <label class="toggle-card full-span">
+          <input type="checkbox" id="optHotkey" checked />
+          <div class="toggle-info">
+            <span class="toggle-name">Global Hotkey</span>
+            <span class="toggle-desc">Press Ctrl + Shift + M to optimize anywhere</span>
+          </div>
+          <span class="toggle-switch"></span>
+        </label>
+      </div>
+
+      <!-- Process Exclusions -->
+      <h2 class="section-title" style="margin-top: 6px;">Excluded Processes</h2>
+      <div class="exclusion-card">
+        <div class="exclusion-input-row">
+          <input type="text" id="excludeInput" class="exclude-input" placeholder="e.g. valorant.exe, premiere.exe" />
+          <button id="addExcludeBtn" class="btn-add-exclude" type="button">Add</button>
+        </div>
+        <div id="excludeList" class="exclude-chips"></div>
+      </div>
+    </section>
+
+    <!-- Top Processes Section -->
+    <section class="processes-section">
+      <div class="section-header">
+        <h2 class="section-title">Top Memory Consumers</h2>
+        <button id="refreshProcBtn" class="btn-refresh" title="Refresh processes">↻</button>
+      </div>
+      <div id="processList" class="process-list">
+        <div class="process-loading">Scanning running processes...</div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>Zero-Garbage Collection • Rust Kernel Core</span>
+    </footer>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>

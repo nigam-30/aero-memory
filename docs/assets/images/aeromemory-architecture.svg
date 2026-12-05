@@ -108,5 +108,5 @@
 
   <!-- Android Footer -->
   <rect x="644" y="572" width="492" height="48" rx="8" fill="#0C0E14" stroke="#1E2433"/>
-  <text x="662" y="601" fill="#94A3B8" font-family="monospace" font-size="12">Output: aero_memory_V1.0.1.apk (1.24 MiB R8 Signed)</text>
+  <text x="662" y="601" fill="#94A3B8" font-family="monospace" font-size="12">Output: aero_memory_android_V1.0.1.apk (1.24 MiB R8 Signed)</text>
 </svg>

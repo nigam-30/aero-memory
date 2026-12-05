@@ -15,4 +15,4 @@ Native **Rust + Tauri v2** Windows memory optimizer featuring a **PowerToys Dock
 npm install
 npm run tauri build
 ```
-Outputs the NSIS installer at `src-tauri/target/release/bundle/nsis/AeroMemory_1.0.1_x64-setup.exe`.
+Outputs the NSIS installer at `src-tauri/target/release/bundle/nsis/AeroMemory_1.0.1_x64-setup.exe` (or run `npm run build:win` to rename to `aero_memory_windows_V1.0.1.exe`).

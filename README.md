@@ -11,7 +11,7 @@
 | Platform | Artifact | Engine | Root / Admin |
 | :--- | :--- | :--- | :--- |
 | **Windows (x64)** | `AeroMemory_1.0.1_x64-setup.exe` | Native Rust + Tauri v2 (`NtSetSystemInformation`) | Admin recommended for kernel standby/working-set purge |
-| **Android (8.0+)** | `aero_memory_V1.0.1.apk` | Native Kotlin + WebView (`ActivityManager` + `WorkManager`) | **No root required** (Play Protect safe) |
+| **Android (8.0+)** | `aero_memory_android_V1.0.1.apk` | Native Kotlin + WebView (`ActivityManager` + `WorkManager`) | **No root required** (Play Protect safe) |
 
 ---
 
@@ -74,7 +74,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) and [BLUEPRINT.md](BLUEPRINT.md) for full
 ```text
 memory_cleaner/
 ├── AeroMemory_1.0.1_x64-setup.exe   # Windows NSIS installer (v1.0.1)
-├── aero_memory_V1.0.1.apk           # Android signed release APK (v1.0.1)
+├── aero_memory_android_V1.0.1.apk   # Android signed release APK (v1.0.1)
 ├── ARCHITECTURE.md                  # Technical architecture (Windows & Android)
 ├── BLUEPRINT.md                     # Design decisions & trade-offs
 ├── CHANGELOG.md                     # Release history

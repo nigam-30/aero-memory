@@ -64,7 +64,7 @@ android {
         outputs.all {
             val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
             val suffix = if (buildType.name == "release") "" else "-${buildType.name}"
-            output.outputFileName = "aero_memory_V${versionName}${suffix}.apk"
+            output.outputFileName = "aero_memory_android_V${versionName}${suffix}.apk"
         }
     }
 }

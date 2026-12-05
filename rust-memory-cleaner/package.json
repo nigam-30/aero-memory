@@ -4,7 +4,8 @@
   "version": "1.0.1",
   "type": "module",
   "scripts": {
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "build:win": "tauri build && node -e \"const fs=require('fs'),p=require('./package.json'),dir='src-tauri/target/release/bundle/nsis/',src=dir+'AeroMemory_'+p.version+'_x64-setup.exe',dst=dir+'aero_memory_windows_V'+p.version+'.exe';if(fs.existsSync(src))fs.renameSync(src,dst);\""
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"

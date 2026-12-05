@@ -6,6 +6,12 @@
 
 ---
 
+## 💡 Why I Built AeroMemory
+
+As an Electronics Engineering (**VLSI Design & Technology**) undergrad on an **8 GB RAM** laptop, ~4 GB of my memory was constantly tied up by the system before I even opened my EDA or dev tools. After seeing a memory cleaner while doomscrolling and disliking its UX and overhead, I built my own lightweight alternative in **Rust and Kotlin**—trimming idle in-use RAM from **~4 GB down to ~1.2 GB**.
+
+---
+
 ## 📦 Deliverables (`v1.0.1`)
 
 | Platform | Artifact | Engine | Root / Admin |

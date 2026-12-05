@@ -34,6 +34,8 @@ data class MemorySnapshot(
 
 object MemoryEngine {
 
+    private val WHITESPACE_REGEX = Regex("\\s+")
+
     private fun readProcMemInfo(): Map<String, Long> {
         val map = mutableMapOf<String, Long>()
         try {
@@ -41,7 +43,7 @@ object MemoryEngine {
                 val parts = line.split(":")
                 if (parts.size == 2) {
                     val key = parts[0].trim()
-                    val kb = parts[1].trim().split(Regex("\\s+")).firstOrNull()?.toLongOrNull() ?: 0L
+                    val kb = parts[1].trim().split(WHITESPACE_REGEX).firstOrNull()?.toLongOrNull() ?: 0L
                     map[key] = kb / 1024L
                 }
             }
@@ -127,11 +129,15 @@ object MemoryEngine {
 
         // Fallback to installed user apps if UsageStats is empty or not granted
         if (appsArray.length() == 0) {
-            val installed = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+            val installed = pm.getInstalledApplications(0)
             for (info in installed) {
                 if (appsArray.length() >= limit) break
                 if (info.packageName == context.packageName) continue
-                if ((info.flags and ApplicationInfo.FLAG_SYSTEM) != 0) continue
+                if ((info.flags and ApplicationInfo.FLAG_SYSTEM) != 0 &&
+                    (info.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
+                ) {
+                    continue
+                }
                 if (!seen.add(info.packageName)) continue
                 val label = pm.getApplicationLabel(info).toString()
                 appsArray.put(JSONObject().apply {
@@ -146,53 +152,6 @@ object MemoryEngine {
             put("has_usage_permission", hasUsage)
             put("apps", appsArray)
         }.toString()
-    }
-
-    fun getStoppablePackages(context: Context, excludedPackages: List<String>, limit: Int): List<String> {
-        val pm = context.packageManager
-        val normalizedExcluded = excludedPackages.map { it.trim().lowercase() }.toSet()
-        val result = mutableListOf<String>()
-        val seen = mutableSetOf<String>()
-
-        if (hasUsagePermission(context)) {
-            val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-            val now = System.currentTimeMillis()
-            val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 1000L * 60 * 60 * 6, now)
-                ?.filter { it.packageName != context.packageName && it.lastTimeUsed > 0 }
-                ?.sortedByDescending { it.lastTimeUsed }
-                ?: emptyList()
-
-            for (stat in stats) {
-                if (result.size >= limit) break
-                val pkg = stat.packageName
-                if (normalizedExcluded.contains(pkg.lowercase())) continue
-                if (!seen.add(pkg)) continue
-                try {
-                    val info = pm.getApplicationInfo(pkg, 0)
-                    if ((info.flags and ApplicationInfo.FLAG_SYSTEM) != 0 &&
-                        (info.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
-                    ) {
-                        continue
-                    }
-                    result.add(pkg)
-                } catch (_: PackageManager.NameNotFoundException) {
-                }
-            }
-        }
-
-        if (result.isEmpty()) {
-            val installed = pm.getInstalledApplications(0)
-            for (info in installed) {
-                if (result.size >= limit) break
-                val pkg = info.packageName
-                if (pkg == context.packageName) continue
-                if (normalizedExcluded.contains(pkg.lowercase())) continue
-                if ((info.flags and ApplicationInfo.FLAG_SYSTEM) != 0) continue
-                if (!seen.add(pkg)) continue
-                result.add(pkg)
-            }
-        }
-        return result
     }
 
     fun executeClean(
@@ -232,13 +191,7 @@ object MemoryEngine {
         }
 
         if (cleanRuntimeHeap) {
-            System.gc()
-            System.runFinalization()
-        }
-
-        try {
-            Thread.sleep(150)
-        } catch (_: InterruptedException) {
+            Runtime.getRuntime().gc()
         }
 
         val after = queryMemory(context)

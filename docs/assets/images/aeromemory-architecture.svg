@@ -12,7 +12,7 @@
   <rect width="1200" height="680" rx="16" fill="#0C0E14" stroke="#1E2433" stroke-width="2"/>
 
   <!-- Header -->
-  <text x="40" y="46" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800">AeroMemory v1.0.0 — Dual-Platform Independent Architecture</text>
+  <text x="40" y="46" fill="#FFFFFF" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="800">AeroMemory v1.0.1 — Dual-Platform Independent Architecture</text>
   <text x="40" y="70" fill="#94A3B8" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14">Independent Windows (Rust + Tauri v2) and Android (Kotlin + WebView, No Root) engines sharing a unified UI language</text>
   <line x1="40" y1="88" x2="1160" y2="88" stroke="#1E2433" stroke-width="1.5"/>
 
@@ -38,7 +38,7 @@
   <text x="82" y="310" fill="#7DD3FC" font-family="monospace" font-size="12" font-weight="700">LAYER 2 • RUST CORE ORCHESTRATOR (lib.rs)</text>
   <text x="82" y="332" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="13">• System Tray (Minimize on X, Middle-Click Clean, Menu)</text>
   <text x="82" y="352" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="13">• Single-Instance Guard (tauri-plugin-single-instance)</text>
-  <text x="82" y="372" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">• 10s Auto-Pilot Thread + Windows Toast Notifications</text>
+  <text x="82" y="372" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">• Condvar Auto-Pilot Thread + Windows Toast Notifications</text>
 
   <!-- Arrow 2 -> 3 -->
   <line x1="200" y1="392" x2="200" y2="420" stroke="#3B82F6" stroke-width="2" marker-end="url(#arrowBlue)"/>
@@ -61,7 +61,7 @@
 
   <!-- Win Footer -->
   <rect x="64" y="572" width="492" height="48" rx="8" fill="#0C0E14" stroke="#1E2433"/>
-  <text x="82" y="601" fill="#94A3B8" font-family="monospace" font-size="12">Output: AeroMemory_1.0.0_x64-setup.exe (NSIS + EULA &amp; Privacy)</text>
+  <text x="82" y="601" fill="#94A3B8" font-family="monospace" font-size="12">Output: AeroMemory_1.0.1_x64-setup.exe (NSIS + EULA &amp; Privacy)</text>
 
   <!-- ==================== RIGHT: ANDROID ARCHITECTURE ==================== -->
   <rect x="620" y="108" width="540" height="532" rx="14" fill="#10131C" stroke="#1E293B" stroke-width="1.5"/>
@@ -108,5 +108,5 @@
 
   <!-- Android Footer -->
   <rect x="644" y="572" width="492" height="48" rx="8" fill="#0C0E14" stroke="#1E2433"/>
-  <text x="662" y="601" fill="#94A3B8" font-family="monospace" font-size="12">Output: AeroMemory-v1.0.0-android.apk (1.24 MiB R8 Signed)</text>
+  <text x="662" y="601" fill="#94A3B8" font-family="monospace" font-size="12">Output: aero_memory_V1.0.1.apk (1.24 MiB R8 Signed)</text>
 </svg>

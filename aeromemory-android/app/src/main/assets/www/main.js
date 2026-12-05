@@ -96,41 +96,56 @@ function refreshApps() {
     usageNotice.classList.toggle('hidden', !!data.has_usage_permission);
 
     const apps = data.apps || [];
+    appList.replaceChildren();
     if (apps.length === 0) {
-      appList.innerHTML = '<div class="process-loading">No user background apps found.</div>';
+      const empty = document.createElement('div');
+      empty.className = 'process-loading';
+      empty.textContent = 'No user background apps found.';
+      appList.appendChild(empty);
       return;
     }
 
-    appList.innerHTML = apps
-      .map((app) => {
-        const excluded = excludedPackages.includes(app.package_name);
-        return `
-          <div class="process-row">
-            <div class="proc-meta">
-              <span class="process-name">${app.label}</span>
-              <span class="process-pkg">${app.package_name} · ${app.status}</span>
-            </div>
-            <div style="display:flex;gap:6px;flex-shrink:0;">
-              <button type="button" class="btn-proc-exclude btn-app-info" data-info-pkg="${app.package_name}" title="Open App Info to Force Stop">⚙️</button>
-              <button type="button" class="btn-proc-exclude ${excluded ? 'excluded' : ''}" data-pkg="${app.package_name}">
-                ${excluded ? 'Excluded ✓' : '🛡️ Exclude'}
-              </button>
-            </div>
-          </div>
-        `;
-      })
-      .join('');
+    const frag = document.createDocumentFragment();
+    for (const app of apps) {
+      const excluded = excludedPackages.includes(app.package_name);
+      const row = document.createElement('div');
+      row.className = 'process-row';
 
-    appList.querySelectorAll('.btn-app-info').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const pkg = btn.getAttribute('data-info-pkg');
-        if (pkg && bridge && bridge.openAppInfo) bridge.openAppInfo(pkg);
+      const meta = document.createElement('div');
+      meta.className = 'proc-meta';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'process-name';
+      nameEl.textContent = app.label;
+
+      const pkgEl = document.createElement('span');
+      pkgEl.className = 'process-pkg';
+      pkgEl.textContent = `${app.package_name} · ${app.status}`;
+
+      meta.append(nameEl, pkgEl);
+
+      const actions = document.createElement('div');
+      actions.style.display = 'flex';
+      actions.style.gap = '6px';
+      actions.style.flexShrink = '0';
+
+      const infoBtn = document.createElement('button');
+      infoBtn.type = 'button';
+      infoBtn.className = 'btn-proc-exclude btn-app-info';
+      infoBtn.title = 'Open App Info to Force Stop';
+      infoBtn.textContent = '⚙️';
+      infoBtn.addEventListener('click', () => {
+        if (app.package_name && bridge && bridge.openAppInfo) {
+          bridge.openAppInfo(app.package_name);
+        }
       });
-    });
 
-    appList.querySelectorAll('.btn-proc-exclude[data-pkg]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const pkg = btn.getAttribute('data-pkg');
+      const exBtn = document.createElement('button');
+      exBtn.type = 'button';
+      exBtn.className = `btn-proc-exclude ${excluded ? 'excluded' : ''}`;
+      exBtn.textContent = excluded ? 'Excluded ✓' : '🛡️ Exclude';
+      exBtn.addEventListener('click', () => {
+        const pkg = app.package_name;
         if (!pkg) return;
         if (excludedPackages.includes(pkg)) {
           excludedPackages = excludedPackages.filter((p) => p !== pkg);
@@ -141,37 +156,50 @@ function refreshApps() {
         refreshApps();
         persistSettings();
       });
-    });
+
+      actions.append(infoBtn, exBtn);
+      row.append(meta, actions);
+      frag.appendChild(row);
+    }
+    appList.appendChild(frag);
   } catch (err) {
     console.error('refreshApps failed:', err);
   }
 }
 
+let feedbackTimer = null;
+
 function renderExclusions() {
+  excludeList.replaceChildren();
   if (excludedPackages.length === 0) {
-    excludeList.innerHTML = '<span class="exclude-empty">No excluded apps</span>';
+    const empty = document.createElement('span');
+    empty.className = 'exclude-empty';
+    empty.textContent = 'No excluded apps';
+    excludeList.appendChild(empty);
     return;
   }
-  excludeList.innerHTML = excludedPackages
-    .map(
-      (pkg, idx) => `
-      <span class="exclude-chip">
-        <span>${pkg}</span>
-        <button type="button" data-idx="${idx}">×</button>
-      </span>
-    `
-    )
-    .join('');
+  const frag = document.createDocumentFragment();
+  excludedPackages.forEach((pkg, idx) => {
+    const chip = document.createElement('span');
+    chip.className = 'exclude-chip';
 
-  excludeList.querySelectorAll('button[data-idx]').forEach((btn) => {
+    const label = document.createElement('span');
+    label.textContent = pkg;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '×';
     btn.addEventListener('click', () => {
-      const i = Number(btn.getAttribute('data-idx'));
-      excludedPackages.splice(i, 1);
+      excludedPackages.splice(idx, 1);
       renderExclusions();
       refreshApps();
       persistSettings();
     });
+
+    chip.append(label, btn);
+    frag.appendChild(chip);
   });
+  excludeList.appendChild(frag);
 }
 
 function triggerClean() {
@@ -199,7 +227,11 @@ function triggerClean() {
       }
       refreshMemory();
       refreshApps();
-      setTimeout(() => feedbackBanner.classList.add('hidden'), 5000);
+      if (feedbackTimer) clearTimeout(feedbackTimer);
+      feedbackTimer = setTimeout(() => {
+        feedbackBanner.classList.add('hidden');
+        feedbackTimer = null;
+      }, 5000);
     } catch (err) {
       console.error('clean failed:', err);
     } finally {

@@ -1,6 +1,7 @@
 package com.aeromemory.cleaner
 
 import android.content.Context
+import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -56,7 +57,12 @@ class AutoPilotWorker(
                 15L
             }
 
+            val constraints = Constraints.Builder()
+                .setRequiresBatteryNotLow(true)
+                .build()
+
             val request = PeriodicWorkRequestBuilder<AutoPilotWorker>(intervalMins, TimeUnit.MINUTES)
+                .setConstraints(constraints)
                 .build()
 
             wm.enqueueUniquePeriodicWork(

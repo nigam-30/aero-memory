@@ -114,12 +114,12 @@ async function refreshMemory() {
     statTotal.textContent = formatBytesMB(mem.total_phys_mb);
 
     // Bars
-    const availPercent = ((mem.avail_phys_mb / mem.total_phys_mb) * 100).toFixed(0);
+    const availPercent = mem.total_phys_mb > 0 ? ((mem.avail_phys_mb / mem.total_phys_mb) * 100).toFixed(0) : '0';
     barAvail.style.width = `${availPercent}%`;
-    barUsed.style.width = `${mem.used_percent}%`;
+    barUsed.style.width = `${Math.min(Math.max(mem.used_percent, 0), 100)}%`;
 
-    const pagefilePercent = ((mem.used_page_mb / mem.total_page_mb) * 100).toFixed(0);
-    barPagefile.style.width = `${Math.min(pagefilePercent, 100)}%`;
+    const pagefilePercent = mem.total_page_mb > 0 ? ((mem.used_page_mb / mem.total_page_mb) * 100).toFixed(0) : '0';
+    barPagefile.style.width = `${Math.min(Number(pagefilePercent), 100)}%`;
   } catch (err) {
     console.error('Failed to get memory status:', err);
   }
@@ -134,16 +134,25 @@ async function refreshProcesses() {
       return;
     }
 
-    processList.innerHTML = procs
-      .map(
-        (p) => `
-        <div class="process-row">
-          <span class="process-name" title="${p.name} (PID: ${p.pid})">${p.name}</span>
-          <span class="process-mem">${formatBytesMB(p.memory_mb)}</span>
-        </div>
-      `
-      )
-      .join('');
+    processList.replaceChildren();
+    const frag = document.createDocumentFragment();
+    for (const p of procs) {
+      const row = document.createElement('div');
+      row.className = 'process-row';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'process-name';
+      nameEl.title = `${p.name} (PID: ${p.pid})`;
+      nameEl.textContent = p.name;
+
+      const memEl = document.createElement('span');
+      memEl.className = 'process-mem';
+      memEl.textContent = formatBytesMB(p.memory_mb);
+
+      row.append(nameEl, memEl);
+      frag.appendChild(row);
+    }
+    processList.appendChild(frag);
   } catch (err) {
     console.error('Failed to get top processes:', err);
   }
@@ -168,25 +177,21 @@ async function triggerClean(isAuto = false) {
     };
 
     const res = await invoke('clean_memory', { options: opts });
-
-    // Show feedback banner
-    feedbackBanner.classList.remove('hidden');
-    if (res.freed_mb > 0) {
-      feedbackIcon.textContent = '✨';
-      feedbackText.textContent = `Reclaimed ${formatBytesMB(res.freed_mb)} in ${res.duration_ms}ms!`;
-    } else {
-      feedbackIcon.textContent = '⚡';
-      feedbackText.textContent = `All target lists flushed in ${res.duration_ms}ms!`;
+    if (res) {
+      feedbackBanner.classList.remove('hidden');
+      if (res.freed_mb > 0) {
+        feedbackIcon.textContent = '✨';
+        feedbackText.textContent = `Reclaimed ${formatBytesMB(res.freed_mb)} in ${res.duration_ms}ms!`;
+      } else {
+        feedbackIcon.textContent = res.success === false ? '⚠️' : '⚡';
+        feedbackText.textContent = res.message || `All target lists flushed in ${res.duration_ms}ms!`;
+      }
+      scheduleBannerHide();
     }
 
     // Refresh immediately
     await refreshMemory();
     await refreshProcesses();
-
-    // Auto-hide banner after 5s
-    setTimeout(() => {
-      feedbackBanner.classList.add('hidden');
-    }, 5000);
   } catch (err) {
     console.error('Optimization error:', err);
     feedbackBanner.classList.remove('hidden');
@@ -213,30 +218,47 @@ function updateSliderLabels() {
   thresholdLabel.textContent = `When free RAM < ${autoThresholdSlider.value}%`;
 }
 
+let feedbackTimer = null;
+
+function scheduleBannerHide() {
+  if (feedbackTimer) clearTimeout(feedbackTimer);
+  feedbackTimer = setTimeout(() => {
+    feedbackBanner.classList.add('hidden');
+    feedbackTimer = null;
+  }, 5000);
+}
+
 function renderExclusions() {
+  excludeList.replaceChildren();
   if (excludedProcesses.length === 0) {
-    excludeList.innerHTML = '<span class="exclude-empty">No excluded processes</span>';
+    const empty = document.createElement('span');
+    empty.className = 'exclude-empty';
+    empty.textContent = 'No excluded processes';
+    excludeList.appendChild(empty);
     return;
   }
-  excludeList.innerHTML = excludedProcesses
-    .map(
-      (name, idx) => `
-      <span class="exclude-chip">
-        <span>${name}</span>
-        <button type="button" data-idx="${idx}" title="Remove">×</button>
-      </span>
-    `
-    )
-    .join('');
+  const frag = document.createDocumentFragment();
+  excludedProcesses.forEach((name, idx) => {
+    const chip = document.createElement('span');
+    chip.className = 'exclude-chip';
 
-  excludeList.querySelectorAll('button[data-idx]').forEach((btn) => {
+    const label = document.createElement('span');
+    label.textContent = name;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.title = 'Remove';
+    btn.textContent = '×';
     btn.addEventListener('click', () => {
-      const i = Number(btn.getAttribute('data-idx'));
-      excludedProcesses.splice(i, 1);
+      excludedProcesses.splice(idx, 1);
       renderExclusions();
       persistSettings();
     });
+
+    chip.append(label, btn);
+    frag.appendChild(chip);
   });
+  excludeList.appendChild(frag);
 }
 
 async function persistSettings() {
@@ -348,17 +370,45 @@ if (window.__TAURI__ && window.__TAURI__.event) {
     feedbackText.textContent = res.message || 'Memory optimized!';
     refreshMemory();
     refreshProcesses();
-    setTimeout(() => {
-      feedbackBanner.classList.add('hidden');
-    }, 5000);
+    scheduleBannerHide();
   });
 }
 
-// Initialization
-loadInitialSettings();
-refreshMemory();
-refreshProcesses();
+// Initialization & Visibility-Aware Polling
+let memTimer = null;
+let procTimer = null;
 
-// Real-time polling
-setInterval(refreshMemory, 1600);
-setInterval(refreshProcesses, 6000);
+function startPolling() {
+  if (!memTimer) {
+    refreshMemory();
+    memTimer = setInterval(refreshMemory, 1600);
+  }
+  if (!procTimer) {
+    refreshProcesses();
+    procTimer = setInterval(refreshProcesses, 6000);
+  }
+}
+
+function stopPolling() {
+  if (memTimer) {
+    clearInterval(memTimer);
+    memTimer = null;
+  }
+  if (procTimer) {
+    clearInterval(procTimer);
+    procTimer = null;
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopPolling();
+  } else {
+    startPolling();
+  }
+});
+
+loadInitialSettings();
+if (!document.hidden) {
+  startPolling();
+}

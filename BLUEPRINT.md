@@ -1,4 +1,4 @@
-# AeroMemory v1.0.0 — Engineering Blueprint & Design Decisions
+# AeroMemory v1.0.1 — Engineering Blueprint & Design Decisions
 
 This document captures *why* AeroMemory was designed the way it was—and why alternative approaches were intentionally rejected.
 

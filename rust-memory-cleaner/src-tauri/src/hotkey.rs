@@ -1,7 +1,7 @@
 use std::ffi::c_void;
 use std::mem::zeroed;
 use std::ptr::null_mut;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 const MOD_CONTROL: u32 = 0x0002;
@@ -10,6 +10,7 @@ const MOD_NOREPEAT: u32 = 0x4000;
 const VK_M: u32 = 0x4D;
 const HOTKEY_ID: i32 = 1;
 
+const WM_QUIT: u32 = 0x0012;
 const WM_HOTKEY: u32 = 0x0312;
 const WM_TOGGLE_HOTKEY: u32 = 0x8001; // WM_APP + 1
 
@@ -39,6 +40,7 @@ unsafe extern "system" {
 
 pub struct HotkeyController {
     thread_id: Arc<AtomicU32>,
+    desired_enabled: Arc<AtomicBool>,
 }
 
 impl HotkeyController {
@@ -47,7 +49,9 @@ impl HotkeyController {
         F: Fn() + Send + Sync + 'static,
     {
         let thread_id = Arc::new(AtomicU32::new(0));
+        let desired_enabled = Arc::new(AtomicBool::new(initial_enabled));
         let tid_clone = Arc::clone(&thread_id);
+        let desired_clone = Arc::clone(&desired_enabled);
         let callback = Arc::new(Mutex::new(on_trigger));
 
         std::thread::spawn(move || unsafe {
@@ -55,7 +59,7 @@ impl HotkeyController {
             tid_clone.store(tid, Ordering::SeqCst);
 
             let mut registered = false;
-            if initial_enabled {
+            if desired_clone.load(Ordering::SeqCst) {
                 registered = RegisterHotKey(
                     null_mut(),
                     HOTKEY_ID,
@@ -91,14 +95,29 @@ impl HotkeyController {
             }
         });
 
-        Self { thread_id }
+        Self {
+            thread_id,
+            desired_enabled,
+        }
     }
 
     pub fn set_enabled(&self, enabled: bool) {
+        self.desired_enabled.store(enabled, Ordering::SeqCst);
         let tid = self.thread_id.load(Ordering::SeqCst);
         if tid != 0 {
             unsafe {
                 PostThreadMessageW(tid, WM_TOGGLE_HOTKEY, if enabled { 1 } else { 0 }, 0);
+            }
+        }
+    }
+}
+
+impl Drop for HotkeyController {
+    fn drop(&mut self) {
+        let tid = self.thread_id.load(Ordering::SeqCst);
+        if tid != 0 {
+            unsafe {
+                PostThreadMessageW(tid, WM_QUIT, 0, 0);
             }
         }
     }

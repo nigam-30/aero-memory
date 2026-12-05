@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import java.util.Locale
 
 object NotificationHelper {
     private const val CHANNEL_ID = "aeromemory_clean"
@@ -54,8 +55,8 @@ object NotificationHelper {
             "AeroMemory — Optimization Complete"
         }
 
-        val freedStr = if (freedMb >= 1024) String.format("%.1f GB", freedMb / 1024.0) else "$freedMb MB"
-        val availStr = if (availMb >= 1024) String.format("%.1f GB", availMb / 1024.0) else "$availMb MB"
+        val freedStr = if (freedMb >= 1024) String.format(Locale.US, "%.1f GB", freedMb / 1024.0) else "$freedMb MB"
+        val availStr = if (availMb >= 1024) String.format(Locale.US, "%.1f GB", availMb / 1024.0) else "$availMb MB"
 
         val body = if (freedMb > 0) {
             "Reclaimed $freedStr ($killedApps background apps trimmed) • $availStr free ($usedPercent% used)"

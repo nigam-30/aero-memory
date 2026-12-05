@@ -1,17 +1,17 @@
 ![AeroMemory Banner](./docs/assets/images/aeromemory-banner.svg)
 
-# AeroMemory v1.0.0
+# AeroMemory v1.0.1
 
 **AeroMemory** is a lightweight, dual-platform memory optimizer built with **zero-bloat native engines** for **Windows** and **Android**—keeping both platforms completely independent while sharing a unified, clean dark-mode design.
 
 ---
 
-## 📦 Deliverables (`v1.0.0`)
+## 📦 Deliverables (`v1.0.1`)
 
 | Platform | Artifact | Engine | Root / Admin |
 | :--- | :--- | :--- | :--- |
-| **Windows (x64)** | `AeroMemory_1.0.0_x64-setup.exe` | Native Rust + Tauri v2 (`NtSetSystemInformation`) | Admin recommended for kernel standby/working-set purge |
-| **Android (8.0+)** | `AeroMemory-v1.0.0-android.apk` | Native Kotlin + WebView (`ActivityManager` + `WorkManager`) | **No root required** (Play Protect safe) |
+| **Windows (x64)** | `AeroMemory_1.0.1_x64-setup.exe` | Native Rust + Tauri v2 (`NtSetSystemInformation`) | Admin recommended for kernel standby/working-set purge |
+| **Android (8.0+)** | `aero_memory_V1.0.1.apk` | Native Kotlin + WebView (`ActivityManager` + `WorkManager`) | **No root required** (Play Protect safe) |
 
 ---
 
@@ -29,7 +29,7 @@ Built with a native **Rust** backend and **Tauri v2** using a **PowerToys-style 
   - Tray menu (**Optimize Now**, **Open AeroMemory**, **Exit**) + **middle-click** silent quick-clean
   - `tauri-plugin-single-instance` prevents duplicate processes/tray icons
 - **Auto-Pilot & Hotkey:**
-  - Native Rust background loop for **Periodic Clean** (`5 min – 4 hr`) and **Low Free RAM Trigger** (`< 5% – 40%`)
+  - `Condvar`-parked Rust background loop for **Periodic Clean** (`5 min – 12 hr`) and **Low Free RAM Trigger** (`< 5% – 50%`)
   - Global hotkey **`Ctrl + Shift + M`** via Win32 `RegisterHotKey`
   - **Start with Windows** toggle (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run\AeroMemory`)
 - **Process Exclusions & Notifications:**
@@ -39,7 +39,7 @@ Built with a native **Rust** backend and **Tauri v2** using a **PowerToys-style 
   - `trim_self_tree()` trims `AeroMemory.exe` and all child `msedgewebview2.exe` processes on startup settle, after cleaning, and when hidden to tray
   - Visibility-aware frontend polling pauses timers when hidden
 - **NSIS Installer:**
-  - `.exe`-only installer (`AeroMemory_1.0.0_x64-setup.exe`) with built-in **User Agreement & Privacy Policy** (`EULA_AND_PRIVACY.txt`)
+  - `.exe`-only installer (`AeroMemory_1.0.1_x64-setup.exe`) with built-in **User Agreement & Privacy Policy** (`EULA_AND_PRIVACY.txt`)
 
 ---
 
@@ -50,7 +50,7 @@ An independent, **non-rooted** Kotlin + WebView app (`1.24 MiB` R8-shrunk & rele
 - **Non-Root Memory Engine (`MemoryEngine.kt`):**
   - Live RAM telemetry combining `ActivityManager.MemoryInfo` and `/proc/meminfo` (`Available`, `In-Use`, `Cached / Buffers`, `Total`)
   - Background process trimming via `ActivityManager.killBackgroundProcesses()` (skipping system apps, AeroMemory, and excluded apps)
-  - Runtime heap compaction (`System.gc()` / `runFinalization()`)
+  - Runtime heap compaction (`Runtime.getRuntime().gc()`)
 - **Active Apps & 1-Tap App Info:**
   - Lists recent/active apps via `UsageStatsManager` (with an optional **Grant ↗** prompt; falls back to installed user apps)
   - 1-tap **`⚙️`** shortcut opens Android App Info for manual **Force Stop** without requiring risky Accessibility permissions
@@ -73,8 +73,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) and [BLUEPRINT.md](BLUEPRINT.md) for full
 
 ```text
 memory_cleaner/
-├── AeroMemory_1.0.0_x64-setup.exe   # Windows NSIS installer (v1.0.0)
-├── AeroMemory-v1.0.0-android.apk    # Android signed release APK (v1.0.0)
+├── AeroMemory_1.0.1_x64-setup.exe   # Windows NSIS installer (v1.0.1)
+├── aero_memory_V1.0.1.apk           # Android signed release APK (v1.0.1)
 ├── ARCHITECTURE.md                  # Technical architecture (Windows & Android)
 ├── BLUEPRINT.md                     # Design decisions & trade-offs
 ├── CHANGELOG.md                     # Release history

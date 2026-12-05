@@ -20,6 +20,7 @@ object SettingsStore {
     private const val PREFS_NAME = "AeroMemoryPrefs"
     private const val KEY_JSON = "settings_json"
 
+    @Synchronized
     fun load(context: Context): AppSettings {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_JSON, null) ?: return AppSettings()
@@ -48,6 +49,7 @@ object SettingsStore {
         }
     }
 
+    @Synchronized
     fun save(context: Context, settings: AppSettings) {
         val obj = JSONObject().apply {
             put("auto_interval_enabled", settings.autoIntervalEnabled)

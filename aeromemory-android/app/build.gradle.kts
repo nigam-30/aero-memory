@@ -20,8 +20,8 @@ android {
         applicationId = "com.aeromemory.cleaner"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     signingConfigs {
@@ -58,6 +58,14 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+
+    applicationVariants.all {
+        outputs.all {
+            val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
+            val suffix = if (buildType.name == "release") "" else "-${buildType.name}"
+            output.outputFileName = "aero_memory_V${versionName}${suffix}.apk"
+        }
     }
 }
 

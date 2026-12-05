@@ -1,3 +1,19 @@
+### AeroMemory 1.0.1
+
+**2026-12-05**
+
+#### Windows Desktop (`AeroMemory_1.0.1_x64-setup.exe`)
+- **Security:** Replaced PowerShell `relaunch_as_admin` command interpolation with native Win32 `ShellExecuteW(..., "runas", ...)`, replaced `reg.exe` spawning with native Win32 Registry APIs, enabled a strict Tauri Content Security Policy (CSP), removed unused `opener` plugin/capabilities, and replaced `innerHTML` rendering with safe `textContent` DOM nodes to eliminate XSS.
+- **Bugs & Stability:** Fixed `clean_memory` concurrency race using `compare_exchange`, checked `AdjustTokenPrivileges` `GetLastError() == 0` and `NtSetSystemInformation` status codes, fixed `total_page_mb == 0` division-by-zero (`NaN%`), added poison-safe mutex locking and `HotkeyController` `Drop` cleanup, and aligned auto-pilot slider maximums (`720 min` / `50%`).
+- **Hardware & Software Optimizations:** Parked the Auto-Pilot thread on a `Condvar` (zero idle wakeups when disabled), cached `check_is_admin()` via `OnceLock`, paused hidden/inactive process-list polling (including `visibilitychange` support in `mobile-vertical/`), used `select_nth_unstable_by` for top-N process sorting, and defaulted `clean_working_set` / `clean_modified` to opt-in to reduce SSD write amplification and hard page faults.
+
+#### Android Mobile (`aero_memory_V1.0.1.apk`)
+- **Security:** Replaced `innerHTML` in `refreshApps` and `renderExclusions` with safe DOM APIs to prevent stored XSS from third-party app labels, disabled `allowFileAccess` / `allowContentAccess`, restricted `WebViewClient` navigation to `appassets.androidplatform.net/assets/`, set `allowBackup="false"` and `usesCleartextTraffic="false"`, and validated `packageName` in `openAppInfo`.
+- **Bugs & Compatibility:** Added `<queries>` (`ACTION_MAIN` / `CATEGORY_LAUNCHER`) for Android 11+ package visibility, fixed `FLAG_UPDATED_SYSTEM_APP` fallback filtering, added `WebView.onPause()` / `onResume()` and clean `onDestroy()` teardown, passed `applicationContext` to `AeroBridge` to prevent `Activity` leaks, synchronized `SettingsStore`, and configured Gradle output naming as `aero_memory_V<versionName>.apk`.
+- **Hardware & Battery Optimizations:** Precompiled `WHITESPACE_REGEX` outside the `/proc/meminfo` line loop, removed `PackageManager.GET_META_DATA` overhead, removed `System.runFinalization()` and `Thread.sleep(150)` blocking `JavaBridge`, and added `setRequiresBatteryNotLow(true)` constraints to `AutoPilotWorker`.
+
+---
+
 ### AeroMemory 1.0.0
 
 **2026-12-02**

@@ -56,14 +56,19 @@ const excludeInput = document.getElementById('excludeInput');
 const addExcludeBtn = document.getElementById('addExcludeBtn');
 const excludeList = document.getElementById('excludeList');
 
+let activeTab = 'targets';
+let feedbackTimer = null;
+
 // Segmented Tab Switching
 document.querySelectorAll('.dock-tab').forEach((tab) => {
   tab.addEventListener('click', () => {
     const target = tab.getAttribute('data-tab');
+    activeTab = target;
     document.querySelectorAll('.dock-tab').forEach((t) => t.classList.remove('active'));
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
     tab.classList.add('active');
     document.getElementById(`panel-${target}`).classList.add('active');
+    syncProcessPolling();
   });
 });
 
@@ -113,12 +118,12 @@ async function refreshMemory() {
     statPagefile.textContent = formatBytesMB(mem.used_page_mb);
     statTotal.textContent = formatBytesMB(mem.total_phys_mb);
 
-    const availPercent = ((mem.avail_phys_mb / mem.total_phys_mb) * 100).toFixed(0);
+    const availPercent = mem.total_phys_mb > 0 ? ((mem.avail_phys_mb / mem.total_phys_mb) * 100).toFixed(0) : '0';
     barAvail.style.width = `${availPercent}%`;
-    barUsed.style.width = `${mem.used_percent}%`;
+    barUsed.style.width = `${Math.min(Math.max(mem.used_percent, 0), 100)}%`;
 
-    const pagefilePercent = ((mem.used_page_mb / mem.total_page_mb) * 100).toFixed(0);
-    barPagefile.style.width = `${Math.min(pagefilePercent, 100)}%`;
+    const pagefilePercent = mem.total_page_mb > 0 ? ((mem.used_page_mb / mem.total_page_mb) * 100).toFixed(0) : '0';
+    barPagefile.style.width = `${Math.min(Number(pagefilePercent), 100)}%`;
   } catch (err) {
     console.error('Failed to get memory status:', err);
   }
@@ -143,40 +148,48 @@ async function refreshProcesses() {
     }
 
     procTabBtn.textContent = `Processes (${procs.length})`;
-    processList.innerHTML = procs
-      .map((p) => {
-        const excluded = isProcessExcluded(p.name);
-        return `
-          <div class="process-row">
-            <span class="process-name" title="${p.name} (PID: ${p.pid})">${p.name}</span>
-            <div class="process-right">
-              <span class="process-mem">${formatBytesMB(p.memory_mb)}</span>
-              <button type="button" class="btn-proc-exclude ${excluded ? 'excluded' : ''}" data-proc="${p.name}">
-                ${excluded ? 'Excluded ✓' : '🛡️ Exclude'}
-              </button>
-            </div>
-          </div>
-        `;
-      })
-      .join('');
+    processList.replaceChildren();
+    const frag = document.createDocumentFragment();
+    for (const p of procs) {
+      const excluded = isProcessExcluded(p.name);
+      const row = document.createElement('div');
+      row.className = 'process-row';
 
-    processList.querySelectorAll('.btn-proc-exclude').forEach((btn) => {
+      const nameEl = document.createElement('span');
+      nameEl.className = 'process-name';
+      nameEl.title = `${p.name} (PID: ${p.pid})`;
+      nameEl.textContent = p.name;
+
+      const right = document.createElement('div');
+      right.className = 'process-right';
+
+      const memEl = document.createElement('span');
+      memEl.className = 'process-mem';
+      memEl.textContent = formatBytesMB(p.memory_mb);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `btn-proc-exclude ${excluded ? 'excluded' : ''}`;
+      btn.textContent = excluded ? 'Excluded ✓' : '🛡️ Exclude';
       btn.addEventListener('click', () => {
-        const procName = btn.getAttribute('data-proc');
-        if (!procName) return;
-        if (isProcessExcluded(procName)) {
-          const stem = procName.toLowerCase().replace(/\.exe$/, '');
+        if (isProcessExcluded(p.name)) {
+          const stem = p.name.toLowerCase().replace(/\.exe$/, '');
           excludedProcesses = excludedProcesses.filter(
-            (ex) => ex.toLowerCase() !== procName.toLowerCase() && ex.toLowerCase().replace(/\.exe$/, '') !== stem
+            (ex) => ex.toLowerCase() !== p.name.toLowerCase() && ex.toLowerCase().replace(/\.exe$/, '') !== stem
           );
         } else {
-          excludedProcesses.push(procName);
+          excludedProcesses.push(p.name);
         }
         renderExclusions();
         refreshProcesses();
         persistSettings();
       });
-    });
+
+      right.append(memEl, btn);
+      row.append(nameEl, right);
+      frag.appendChild(row);
+    }
+    processList.appendChild(frag);
   } catch (err) {
     console.error('Failed to get top processes:', err);
   }
@@ -223,11 +236,15 @@ function showFeedback(res) {
     feedbackIcon.textContent = '✨';
     feedbackText.textContent = res.message || `Reclaimed ${formatBytesMB(res.freed_mb)} in ${res.duration_ms}ms!`;
   } else {
-    feedbackIcon.textContent = '⚡';
+    feedbackIcon.textContent = res.success === false ? '⚠️' : '⚡';
     feedbackText.textContent = res.message || `All target lists flushed in ${res.duration_ms}ms!`;
   }
-  setTimeout(() => {
+  if (feedbackTimer) {
+    clearTimeout(feedbackTimer);
+  }
+  feedbackTimer = setTimeout(() => {
     feedbackBanner.classList.add('hidden');
+    feedbackTimer = null;
   }, 5000);
 }
 
@@ -245,30 +262,37 @@ function updateSliderLabels() {
 }
 
 function renderExclusions() {
+  excludeList.replaceChildren();
   if (excludedProcesses.length === 0) {
-    excludeList.innerHTML = '<span class="exclude-empty">No excluded processes</span>';
+    const empty = document.createElement('span');
+    empty.className = 'exclude-empty';
+    empty.textContent = 'No excluded processes';
+    excludeList.appendChild(empty);
     return;
   }
-  excludeList.innerHTML = excludedProcesses
-    .map(
-      (name, idx) => `
-      <span class="exclude-chip">
-        <span>${name}</span>
-        <button type="button" data-idx="${idx}" title="Remove">×</button>
-      </span>
-    `
-    )
-    .join('');
+  const frag = document.createDocumentFragment();
+  excludedProcesses.forEach((name, idx) => {
+    const chip = document.createElement('span');
+    chip.className = 'exclude-chip';
 
-  excludeList.querySelectorAll('button[data-idx]').forEach((btn) => {
+    const label = document.createElement('span');
+    label.textContent = name;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.title = 'Remove';
+    btn.textContent = '×';
     btn.addEventListener('click', () => {
-      const i = Number(btn.getAttribute('data-idx'));
-      excludedProcesses.splice(i, 1);
+      excludedProcesses.splice(idx, 1);
       renderExclusions();
       refreshProcesses();
       persistSettings();
     });
+
+    chip.append(label, btn);
+    frag.appendChild(chip);
   });
+  excludeList.appendChild(frag);
 }
 
 async function persistSettings() {
@@ -387,15 +411,24 @@ if (window.__TAURI__ && window.__TAURI__.event) {
 let memTimer = null;
 let procTimer = null;
 
+function syncProcessPolling() {
+  if (!document.hidden && activeTab === 'processes') {
+    if (!procTimer) {
+      refreshProcesses();
+      procTimer = setInterval(refreshProcesses, 6000);
+    }
+  } else if (procTimer) {
+    clearInterval(procTimer);
+    procTimer = null;
+  }
+}
+
 function startPolling() {
   if (!memTimer) {
     refreshMemory();
     memTimer = setInterval(refreshMemory, 1600);
   }
-  if (!procTimer) {
-    refreshProcesses();
-    procTimer = setInterval(refreshProcesses, 6000);
-  }
+  syncProcessPolling();
 }
 
 function stopPolling() {

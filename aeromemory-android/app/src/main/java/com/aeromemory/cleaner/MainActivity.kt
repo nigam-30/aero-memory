@@ -2,11 +2,13 @@ package com.aeromemory.cleaner
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -37,8 +39,18 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(0xFF0C0E14.toInt())
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            addJavascriptInterface(AeroBridge(), "AeroBridge")
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            addJavascriptInterface(AeroBridge(applicationContext), "AeroBridge")
             webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    request: WebResourceRequest
+                ): Boolean {
+                    val url = request.url.toString()
+                    return !url.startsWith("https://appassets.androidplatform.net/assets/")
+                }
+
                 override fun shouldInterceptRequest(
                     view: WebView,
                     request: WebResourceRequest
@@ -68,21 +80,33 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        webView.onPause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webView.onResume()
+    }
+
     override fun onDestroy() {
+        webView.removeJavascriptInterface("AeroBridge")
+        (webView.parent as? ViewGroup)?.removeView(webView)
         webView.destroy()
         super.onDestroy()
     }
 
-    inner class AeroBridge {
+    inner class AeroBridge(private val appCtx: Context) {
 
         @JavascriptInterface
         fun getMemoryStatus(): String {
-            return MemoryEngine.queryMemory(this@MainActivity).toJson().toString()
+            return MemoryEngine.queryMemory(appCtx).toJson().toString()
         }
 
         @JavascriptInterface
         fun getTopApps(limit: Int): String {
-            return MemoryEngine.getTopAppsJson(this@MainActivity, limit.coerceIn(1, 30))
+            return MemoryEngine.getTopAppsJson(appCtx, limit.coerceIn(1, 30))
         }
 
         @JavascriptInterface
@@ -97,6 +121,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun openAppInfo(packageName: String) {
+            if (!packageName.matches(Regex("^[a-zA-Z0-9._]+$"))) return
             runOnUiThread {
                 try {
                     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -110,7 +135,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun cleanMemory(optionsJson: String): String {
-            val saved = SettingsStore.load(this@MainActivity)
+            val saved = SettingsStore.load(appCtx)
             return try {
                 val obj = JSONObject(optionsJson)
                 val cleanBg = obj.optBoolean("clean_background_apps", saved.cleanBackgroundApps)
@@ -127,7 +152,7 @@ class MainActivity : AppCompatActivity() {
                     saved.excludedPackages
                 }
                 MemoryEngine.executeClean(
-                    context = this@MainActivity,
+                    context = appCtx,
                     cleanBackgroundApps = cleanBg,
                     cleanRuntimeHeap = cleanHeap,
                     excludedPackages = excluded,
@@ -135,7 +160,7 @@ class MainActivity : AppCompatActivity() {
                 ).toString()
             } catch (_: Exception) {
                 MemoryEngine.executeClean(
-                    context = this@MainActivity,
+                    context = appCtx,
                     cleanBackgroundApps = saved.cleanBackgroundApps,
                     cleanRuntimeHeap = saved.cleanRuntimeHeap,
                     excludedPackages = saved.excludedPackages,
@@ -146,12 +171,13 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun getSettings(): String {
-            return SettingsStore.toJson(SettingsStore.load(this@MainActivity))
+            return SettingsStore.toJson(SettingsStore.load(appCtx))
         }
 
         @JavascriptInterface
         fun saveSettings(settingsJson: String): String {
             return try {
+                val prev = SettingsStore.load(appCtx)
                 val obj = JSONObject(settingsJson)
                 val arr = obj.optJSONArray("excluded_packages") ?: JSONArray()
                 val excluded = buildList {
@@ -171,11 +197,17 @@ class MainActivity : AppCompatActivity() {
                     acceptedAgreement = obj.optBoolean("accepted_agreement", false),
                     excludedPackages = excluded
                 )
-                SettingsStore.save(this@MainActivity, newSettings)
-                AutoPilotWorker.syncSchedule(this@MainActivity, newSettings)
+                SettingsStore.save(appCtx, newSettings)
+                if (prev.autoIntervalEnabled != newSettings.autoIntervalEnabled ||
+                    prev.autoIntervalMinutes != newSettings.autoIntervalMinutes ||
+                    prev.autoThresholdEnabled != newSettings.autoThresholdEnabled ||
+                    prev.autoThresholdFreePercent != newSettings.autoThresholdFreePercent
+                ) {
+                    AutoPilotWorker.syncSchedule(appCtx, newSettings)
+                }
                 SettingsStore.toJson(newSettings)
             } catch (_: Exception) {
-                SettingsStore.toJson(SettingsStore.load(this@MainActivity))
+                SettingsStore.toJson(SettingsStore.load(appCtx))
             }
         }
     }

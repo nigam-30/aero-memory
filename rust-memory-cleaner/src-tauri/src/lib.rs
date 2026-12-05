@@ -5,20 +5,42 @@ mod settings;
 use hotkey::HotkeyController;
 use memory::{CleanOptions, CleanResult, MemorySnapshot, ProcessMemInfo};
 use settings::{load_settings, save_settings, set_startup_enabled, AppSettings};
-use std::process::Command;
+use std::ffi::c_void;
+use std::ptr::{null, null_mut};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_notification::NotificationExt;
 
+#[link(name = "shell32")]
+unsafe extern "system" {
+    fn ShellExecuteW(
+        hwnd: *mut c_void,
+        lp_operation: *const u16,
+        lp_file: *const u16,
+        lp_parameters: *const u16,
+        lp_directory: *const u16,
+        n_show_cmd: i32,
+    ) -> isize;
+}
+
+fn to_wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
 struct AppState {
     settings: Mutex<AppSettings>,
     hotkey: HotkeyController,
     is_cleaning: Arc<AtomicBool>,
     last_clean: Arc<Mutex<Instant>>,
+    autopilot_wake: Arc<(Mutex<()>, Condvar)>,
+}
+
+fn lock_settings(state: &AppState) -> std::sync::MutexGuard<'_, AppSettings> {
+    state.settings.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 fn show_main_window(app: &AppHandle) {
@@ -84,7 +106,7 @@ fn run_background_clean(app: &AppHandle, source: &str) {
     }
 
     let opts = {
-        let guard = state.settings.lock().unwrap();
+        let guard = lock_settings(&state);
         build_clean_options(&guard)
     };
 
@@ -119,18 +141,41 @@ fn get_memory_status() -> MemorySnapshot {
 
 #[tauri::command]
 fn clean_memory(app: AppHandle, options: CleanOptions, state: State<AppState>) -> CleanResult {
-    let _ = state.is_cleaning.swap(true, Ordering::SeqCst);
+    if state
+        .is_cleaning
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return CleanResult {
+            freed_mb: 0,
+            duration_ms: 0,
+            before: memory::query_memory(),
+            after: memory::query_memory(),
+            success: false,
+            message: "Optimization already in progress".to_string(),
+        };
+    }
+
     let mut opts = options;
     if opts.excluded_processes.is_empty() {
-        if let Ok(guard) = state.settings.lock() {
-            opts.excluded_processes = guard.excluded_processes.clone();
-        }
+        let guard = lock_settings(&state);
+        opts.excluded_processes = guard.excluded_processes.clone();
     }
     let result = memory::execute_clean(opts);
     if let Ok(mut last) = state.last_clean.lock() {
         *last = Instant::now();
     }
     state.is_cleaning.store(false, Ordering::SeqCst);
+    state.autopilot_wake.1.notify_all();
+
+    if let Some(tray) = app.tray_by_id("main-tray") {
+        let tip = format!(
+            "AeroMemory — {}% RAM in use ({} MB free)",
+            result.after.used_percent, result.after.avail_phys_mb
+        );
+        let _ = tray.set_tooltip(Some(&tip));
+    }
+
     push_clean_notification(&app, &result, None);
     result
 }
@@ -146,35 +191,52 @@ fn check_admin() -> bool {
 }
 
 #[tauri::command]
-fn relaunch_as_admin() -> Result<(), String> {
+fn relaunch_as_admin(app: AppHandle) -> Result<(), String> {
     let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let status = Command::new("powershell")
-        .args([
-            "-Command",
-            &format!("Start-Process -FilePath '{}' -Verb RunAs", current_exe.display()),
-        ])
-        .spawn();
+    let exe_str = current_exe.to_str().ok_or_else(|| "Invalid executable path".to_string())?;
+    let verb = to_wide("runas");
+    let file = to_wide(exe_str);
+    const SW_SHOWNORMAL: i32 = 1;
 
-    match status {
-        Ok(_) => {
-            std::process::exit(0);
-        }
-        Err(e) => Err(e.to_string()),
+    let res = unsafe {
+        ShellExecuteW(
+            null_mut(),
+            verb.as_ptr(),
+            file.as_ptr(),
+            null(),
+            null(),
+            SW_SHOWNORMAL,
+        )
+    };
+
+    if res > 32 {
+        let _ = app.remove_tray_by_id("main-tray");
+        app.exit(0);
+        Ok(())
+    } else {
+        Err(format!("Elevation failed or cancelled (ShellExecuteW code {})", res))
     }
 }
 
 #[tauri::command]
 fn get_settings(state: State<AppState>) -> AppSettings {
-    state.settings.lock().unwrap().clone()
+    lock_settings(&state).clone()
 }
 
 #[tauri::command]
 fn save_app_settings(mut new_settings: AppSettings, state: State<AppState>) -> Result<AppSettings, String> {
     new_settings.auto_interval_minutes = new_settings.auto_interval_minutes.clamp(5, 720);
     new_settings.auto_threshold_free_percent = new_settings.auto_threshold_free_percent.clamp(5, 50);
+    new_settings.excluded_processes = new_settings
+        .excluded_processes
+        .into_iter()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .take(200)
+        .collect();
 
     let prev_startup = {
-        let guard = state.settings.lock().unwrap();
+        let guard = lock_settings(&state);
         guard.run_on_startup
     };
 
@@ -185,8 +247,11 @@ fn save_app_settings(mut new_settings: AppSettings, state: State<AppState>) -> R
     state.hotkey.set_enabled(new_settings.hotkey_enabled);
     save_settings(&new_settings)?;
 
-    let mut guard = state.settings.lock().unwrap();
-    *guard = new_settings.clone();
+    {
+        let mut guard = lock_settings(&state);
+        *guard = new_settings.clone();
+    }
+    state.autopilot_wake.1.notify_all();
     Ok(new_settings)
 }
 
@@ -199,7 +264,6 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main_window(app);
         }))
-        .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .setup(move |app| {
             let app_handle = app.handle().clone();
@@ -212,11 +276,14 @@ pub fn run() {
                 });
             });
 
+            let autopilot_wake = Arc::new((Mutex::new(()), Condvar::new()));
+
             app.manage(AppState {
                 settings: Mutex::new(initial_settings),
                 hotkey,
                 is_cleaning: Arc::new(AtomicBool::new(false)),
                 last_clean: Arc::new(Mutex::new(Instant::now())),
+                autopilot_wake: Arc::clone(&autopilot_wake),
             });
 
             // Build System Tray Menu
@@ -274,39 +341,57 @@ pub fn run() {
                 })
                 .build(app)?;
 
-            // Background Auto-Optimization loop (interval + free RAM threshold)
+            // Background Auto-Optimization loop (Condvar-parked when disabled; zero idle wakeups)
             let auto_handle = app_handle.clone();
-            std::thread::spawn(move || loop {
-                std::thread::sleep(Duration::from_secs(10));
+            let wake_pair = Arc::clone(&autopilot_wake);
+            std::thread::spawn(move || {
+                let (lock, cvar) = &*wake_pair;
+                loop {
+                    let (interval_on, interval_mins, threshold_on, threshold_free_pct, elapsed) = {
+                        let state = auto_handle.state::<AppState>();
+                        let s = lock_settings(&state);
+                        let elapsed = state
+                            .last_clean
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .elapsed();
+                        (
+                            s.auto_interval_enabled,
+                            s.auto_interval_minutes,
+                            s.auto_threshold_enabled,
+                            s.auto_threshold_free_percent,
+                            elapsed,
+                        )
+                    };
 
-                let (interval_on, interval_mins, threshold_on, threshold_free_pct, elapsed) = {
-                    let state = auto_handle.state::<AppState>();
-                    let s = state.settings.lock().unwrap();
-                    let elapsed = state
-                        .last_clean
-                        .lock()
-                        .map(|t| t.elapsed())
-                        .unwrap_or_default();
-                    (
-                        s.auto_interval_enabled,
-                        s.auto_interval_minutes,
-                        s.auto_threshold_enabled,
-                        s.auto_threshold_free_percent,
-                        elapsed,
-                    )
-                };
-
-                if interval_on && elapsed >= Duration::from_secs(interval_mins as u64 * 60) {
-                    run_background_clean(&auto_handle, "Auto-Interval");
-                    continue;
-                }
-
-                if threshold_on && elapsed >= Duration::from_secs(60) {
-                    let snap = memory::query_memory();
-                    let free_pct = 100u32.saturating_sub(snap.used_percent);
-                    if free_pct <= threshold_free_pct {
-                        run_background_clean(&auto_handle, "Auto-Threshold");
+                    if !interval_on && !threshold_on {
+                        let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+                        drop(cvar.wait(guard));
+                        continue;
                     }
+
+                    let interval_dur = Duration::from_secs(interval_mins as u64 * 60);
+                    if interval_on && elapsed >= interval_dur {
+                        run_background_clean(&auto_handle, "Auto-Interval");
+                        continue;
+                    }
+
+                    if threshold_on && elapsed >= Duration::from_secs(60) {
+                        let snap = memory::query_memory();
+                        let free_pct = 100u32.saturating_sub(snap.used_percent);
+                        if free_pct <= threshold_free_pct {
+                            run_background_clean(&auto_handle, "Auto-Threshold");
+                            continue;
+                        }
+                    }
+
+                    let sleep_for = if threshold_on {
+                        Duration::from_secs(10)
+                    } else {
+                        interval_dur.saturating_sub(elapsed).min(Duration::from_secs(60)).max(Duration::from_secs(1))
+                    };
+                    let guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+                    drop(cvar.wait_timeout(guard, sleep_for));
                 }
             });
 
